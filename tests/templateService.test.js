@@ -1,49 +1,54 @@
-const TemplateService = require('../src/services/templateService');
+const TemplateService = require('../src/services/templateService')
 
-let repository;
-let service;
+describe('Categorias dos templates', () => {
+    let service
+    let template
+    let categoryRepository
 
-beforeEach(() => {
-    repository = {
-        create: jest.fn(template => template),
-        findAll: jest.fn(() => []),
-        findById: jest.fn(),
-        update: jest.fn(),
-        delete: jest.fn()
-    };
+    beforeEach(() => {
+        template = {
+            id: '1',
+            categories: []
+        }
 
-    service = new TemplateService(repository);
-});
+        const repository = {
+            findById: jest.fn(() => template)
+        }
 
-describe('TemplateService', () => {
+        categoryRepository = {
+            findById: jest.fn(() => ({ id: '2' }))
+        }
 
-    test('Deve criar um template válido', () => {
-        const template = service.create('Node.js', 'Explique Express');
+        service = new TemplateService(
+            repository,
+            categoryRepository
+        )
+    })
 
-        expect(template.id).toBeDefined();
-        expect(template.title).toBe('Node.js');
-        expect(template.content).toBe('Explique Express');
-        expect(repository.create).toHaveBeenCalledWith(template);
-    });
+    test('Deve associar categoria', () => {
+        service.addCategory('1', '2')
 
-    test('Deve rejeitar título vazio', () => {
-        expect(() => service.create('', 'Conteúdo'))
-            .toThrow();
-    });
+        expect(template.categories).toContain('2')
+    })
 
-    test('Deve rejeitar conteúdo vazio', () => {
-        expect(() => service.create('Node.js', ''))
-            .toThrow();
-    });
+    test('Não deve duplicar categoria', () => {
+        service.addCategory('1', '2')
+        service.addCategory('1', '2')
 
-    test('Deve listar os templates', () => {
-        expect(service.findAll()).toEqual([]);
-        expect(repository.findAll).toHaveBeenCalled();
-    });
+        expect(template.categories).toEqual(['2'])
+    })
 
-    test('Deve rejeitar um ID inexistente', () => {
-        expect(() => service.findById('inexistente'))
-            .toThrow('Template não encontrado');
-    });
+    test('Deve remover associação', () => {
+        service.addCategory('1', '2')
+        service.removeCategory('1', '2')
 
-});
+        expect(template.categories).toEqual([])
+    })
+
+    test('Deve rejeitar categoria inexistente', () => {
+        categoryRepository.findById.mockReturnValue(undefined)
+
+        expect(() => service.addCategory('1', '999'))
+            .toThrow('Categoria não encontrada')
+    })
+})

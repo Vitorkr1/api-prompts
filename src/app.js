@@ -4,6 +4,9 @@ const { GoogleGenAI } = require('@google/genai');
 const templateController = require('./Controllers/templatesControllers');
 const categoryController = require('./Controllers/categoryController');
 
+const swaggerUi = require('swagger-ui-express')
+const swaggerSpec = require('./config/swagger')
+
 require('dotenv').config();
 
 const ai = new GoogleGenAI({
@@ -13,6 +16,12 @@ const ai = new GoogleGenAI({
 const app = express();
 
 app.use(express.json());
+
+app.use(
+    '/api-docs',
+    swaggerUi.serve,
+    swaggerUi.setup(swaggerSpec)
+)
 
 // Rota principal
 app.get('/', (req, res) => {

@@ -1,37 +1,66 @@
 const express = require('express')
-const TemplateRepository = require('../repositories/templateRepository')
 const TemplateService = require('../services/templateService')
+
+const {
+    templateRepository,
+    categoryRepository
+} = require('../repositories/instances')
 
 const router = express.Router()
 
-const repository = new TemplateRepository();
-const service = new TemplateService(repository);
+const service = new TemplateService(
+    templateRepository,
+    categoryRepository
+)
 
-router.post('/', (req,res) => {
-  const {title, content} = req.body;
-  const template = service.create(title,content)
+router.post('/', (req, res) => {
+    const { title, content } = req.body
 
-  return res.status(201).json(template);
-});
+    return res.status(201).json(
+        service.create(title, content)
+    )
+})
+
 router.get('/', (req, res) => {
-    return res.status(200).json(service.findAll());
-});
-
-router.get('/:id', (req,res) => {
-  return res.status(200).json(service.findById(req.params.id));
+    return res.status(200).json(service.findAll())
 })
 
-router.put('/:id', (req,res) => {
-  const {title, content} = req.body;
-  const template = service.update(req.params.id, title,content);
-  
-  return res.status(200).json(template);
+router.get('/:id', (req, res) => {
+    return res.status(200).json(
+        service.findById(req.params.id)
+    )
 })
 
-router.delete('/:id', (req,res) => {
-  service.delete(req.params.id);
+router.put('/:id', (req, res) => {
+    const { title, content } = req.body
 
-  return res.status(204).send();
+    return res.status(200).json(
+        service.update(req.params.id, title, content)
+    )
+})
+
+router.delete('/:id', (req, res) => {
+    service.delete(req.params.id)
+
+    return res.status(204).send()
+})
+
+// Associar categoria
+router.post('/:id/categories/:categoryId', (req, res) => {
+    const { id, categoryId } = req.params
+
+    return res.status(200).json(
+        service.addCategory(id, categoryId)
+    )
+})
+
+// Remover associação
+router.delete('/:id/categories/:categoryId', (req, res) => {
+    const { id, categoryId } = req.params
+
+    return res.status(200).json(
+        service.removeCategory(id, categoryId)
+    )
 })
 
 module.exports = router

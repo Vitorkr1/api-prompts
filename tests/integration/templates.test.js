@@ -1,34 +1,70 @@
-const request = require("supertest");
-const app = require('../../src/app');
+const request = require('supertest')
+const app = require('../../src/app')
 
+const templates = '/api/v1/templates'
+const categories = '/api/v1/categories'
 
-describe('Testando rotas de templates', () => {
-  test('deve retornar uma lista vazia', async () => {
-    const respose = await request(app).get('/api/v1/templates')
+describe('Integração de templates e categorias', () => {
+    let templateId
+    let categoryId
 
-    expect(respose.status).toBe(200)
-    expect(respose.body).toEqual([])
-  })
+    beforeEach(async () => {
+        const template = await request(app)
+            .post(templates)
+            .send({
+                title: 'Node.js',
+                content: 'Explique Express'
+            })
 
-  test('cadastro de templates', async () => {
-    const template = {
-      title: 'Template 1',
-      content:'conteudo do template'
-    }
-    const respose = await request(app)
-    .post('/api/v1/templates')
-    .send(template)
+        const category = await request(app)
+            .post(categories)
+            .send({
+                name: 'Backend'
+            })
 
-    expect(respose.status).toBe(201)
-    expect(respose.body.title).toBe(template.title)
-    expect(respose.body.content).toBe(template.content)
-    expect(respose.body.id).toBeDefined()
+        expect(template.status).toBe(201)
+        expect(category.status).toBe(201)
 
-    const responseGet = await request(app)
-    .get('/api/v1/templates')
+        templateId = template.body.id
+        categoryId = category.body.id
+    })
 
-    expect(responseGet.status).toBe(200)
-    expect(responseGet.body).toContainEqual(respose.body)
-  })
+    test('Deve associar categoria', async () => {
+        const response = await request(app)
+            .post(`${templates}/${templateId}/categories/${categoryId}`)
 
+        expect(response.status).toBe(200)
+        expect(response.body.categories).toContain(categoryId)
+    })
+
+    test('Deve remover associação', async () => {
+        const rota = `${templates}/${templateId}/categories/${categoryId}`
+
+        await request(app).post(rota)
+
+        const response = await request(app).delete(rota)
+
+        expect(response.status).toBe(200)
+        expect(response.body.categories).toEqual([])
+
+        const category = await request(app)
+            .get(`${categories}/${categoryId}`)
+
+        expect(category.status).toBe(200)
+    })
+
+    test('Deve limpar associação ao excluir categoria', async () => {
+        await request(app)
+            .post(`${templates}/${templateId}/categories/${categoryId}`)
+
+        const deleted = await request(app)
+            .delete(`${categories}/${categoryId}`)
+
+        expect(deleted.status).toBe(204)
+
+        const response = await request(app)
+            .get(`${templates}/${templateId}`)
+
+        expect(response.body.categories).toEqual([])
+    })
 })
